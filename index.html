@@ -406,7 +406,7 @@ p.rnb{margin:-6px 0 14px}
 .dg{width:32px;height:46px;border-radius:5px;background:linear-gradient(#1b2530 50%,#141d26 50%);border:1px solid #26333f;display:grid;place-items:center;font:900 36px/1 var(--disp);color:var(--gold);text-shadow:0 0 10px rgba(255,197,61,.45)}
 .hbar{height:6px;border-radius:99px;background:#22303c;overflow:hidden}.hbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--gold))}
 .hsec{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:6px}
-.fdet summary{cursor:pointer;font-weight:700;padding:4px 0;list-style:none}.fdet[open] summary{margin-bottom:8px}.pfset{margin-top:22px;border:1px solid var(--line);border-radius:12px;padding:10px 14px}.pfset summary{cursor:pointer;font-weight:700}.pst td,.pst th{text-align:center}.pst td b{font-size:1rem}
+.fdet summary{cursor:pointer;font-weight:700;padding:4px 0;list-style:none}.fdet[open] summary{margin-bottom:8px}.shapp{display:block;width:100%;margin:16px 0 4px;font-weight:600}.pfset{margin-top:22px;border:1px solid var(--line);border-radius:12px;padding:10px 14px}.pfset summary{cursor:pointer;font-weight:700}.pst td,.pst th{text-align:center}.pst td b{font-size:1rem}
 .lempty{display:flex;flex-direction:column;gap:4px;margin:8px 2px 0;font-size:.85rem;color:var(--mut)}.lempty b{color:var(--ink);font-weight:600}
 button.dh.dtg{width:100%;min-height:0;border:0;border-radius:0;font:inherit;text-align:left;cursor:pointer}.dch{font-style:normal;display:inline-block;width:1em;opacity:.7}
 .bcell .gx{display:block;font-style:normal;font-size:.62rem;line-height:1.15;color:var(--mut);margin-top:3px;overflow-wrap:anywhere}
@@ -1917,8 +1917,10 @@ function perfil(){
   <h3 class="pfh">Puestos por bimestre</h3>
   <div class="tbl"><table class="postab"><thead><tr><th scope="col">Bimestre</th>${VSEC().map(s=>`<th scope="col">${s.name}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
   ${vitrinaHtml(u.id)}
+  ${u.id===S.me?`<button class="shapp" id="shapp" type="button">📤 Invitar a alguien a la liga</button>`:""}
   ${u.id===S.me?`<details class="pfset" id="pfset" ${S.setOpen||S.ren?"open":""}><summary>⚙ Ajustes</summary><h3 class="pfh">Tu nombre</h3><div class="rnw">${(S.ren?`<form id="rnf" class="rnf" novalidate><label class="fl" for="rnn">Nombre nuevo (se verá también en «Mis vías»). Después no podrás cambiarlo en dos meses.<input id="rnn" maxlength="30" autocomplete="nickname" value="${esc(u.name)}"></label><span class="err" id="rne" role="alert" hidden></span><div class="row"><button class="pri" type="submit" id="rngo">Guardar</button><button type="button" id="rnx">Cancelar</button></div></form>`:(S.nameNext&&new Date(S.nameNext)>new Date()?`<p class="sub rnb">Podrás volver a cambiar tu nombre el ${new Date(S.nameNext).toLocaleDateString("es-ES",{day:"numeric",month:"long"})}.</p>`:`<button id="rnb">Cambiar mi nombre</button><span class="sub rnh" style="display:block;margin-top:4px">Solo se puede cambiar una vez cada dos meses.</span>`))}</div><h3 class="pfh">Secciones que uso</h3><p class="sub" style="margin:-2px 0 8px">Quita las que no uses y dejarán de salirte. Tus encadenes y puntos se guardan igual.</p><div class="hsec">${SECTIONS.map(s=>`<label class="chk"><input type="checkbox" data-hs="${s.id}" ${S.hid?.has(s.id)?"":"checked"}> ${s.name}</label>`).join("")}</div><h3 class="pfh">Tu cuenta</h3><div class="acts">${S.owner||recapTime()?`<button id="rcz">Ver mi resumen de temporada${S.owner&&!recapTime()?" (vista previa)":""}</button>`:""}${S.owner?`<button id="apv">Escaladores${pendCount()?` · ${pendCount()} pendientes`:""}</button><button id="ntz">Notas de las vías</button><button id="fbz">Buzón${fbNew()?` · ${fbNew()} nuevos`:""}</button><button id="bkp">Descargar copia de seguridad (Excel)</button>`:""}<button id="frf">Actualizar la app</button><button class="dng" id="out">Salir de mi cuenta</button></div></details>`:""}`;
   if($("#apv"))$("#apv").onclick=()=>{S.view="approvals";S.arm=null;S.scrollTop=true;render()};
+  if($("#shapp"))$("#shapp").onclick=shareApp;
   if($("#folb"))$("#folb").onclick=()=>toggleFollow(u.id);bindDuelForm(u);
   document.querySelectorAll("[data-fp]").forEach(b=>b.onclick=()=>openProfile(b.dataset.fp));
   document.querySelectorAll("[data-dtg]").forEach(b=>b.onclick=()=>{const d=b.dataset.dtg,o=S.dayTg||(S.dayTg=new Set());o.has(d)?o.delete(d):o.add(d);const y0=scrollY;perfil();scrollTo(0,y0)});
@@ -2624,6 +2626,18 @@ function bindSwipe(L,Rt){document.querySelectorAll(".rt>.hd[data-r]").forEach(h=
     setTimeout(()=>{h.style.transition="";rt.classList.remove("swp","swpl","swpr","swpgo")},190);
     if(Math.abs(dx)>=SWT){navigator.vibrate?.(15);const r=S.routes.find(x=>x.id===h.dataset.r),st=dx<0?L:Rt;if(dx<0&&myAsc(r?.id)?.style!==st)starBurst(rt);quickMark(r,st)}};
   h.addEventListener("touchend",end);h.addEventListener("touchcancel",end)})}
+/* Compartir la app (WhatsApp, AirDrop, Mensajes…) con el mensaje de invitación ya escrito */
+const INVITE=`¡Hola! 🧗 Te invito a la Liga del Rocódromo «Chapa y sube» de Sputnik Las Rozas.
+
+Apuntas las vías y bloques que vas haciendo, sumas puntos y compites en el ranking con los demás.
+
+1. Abre este enlace en el móvil: https://perfidas.github.io/chapaysube/
+2. Pulsa Compartir → «Añadir a pantalla de inicio» para tenerla como una app.
+3. Crea tu cuenta con tu nombre y, en cuanto te aprueben, ya puedes empezar a marcar.
+
+Truco: en la lista desliza una vía a la izquierda para marcarla a vista y a la derecha para encadenada. ¡Nos vemos en la pared! 💪`;
+async function shareApp(){try{if(navigator.share){await navigator.share({title:"Liga del Rocódromo · Chapa y sube",text:INVITE});return}}catch(e){if(e&&e.name==="AbortError")return}
+  try{await navigator.clipboard.writeText(INVITE);toast("Mensaje copiado: pégalo donde quieras enviarlo")}catch(e){toast("No se ha podido compartir desde este navegador")}}
 function bindRoutes(){
   document.querySelectorAll(".hd").forEach(b=>b.onclick=()=>{if(b._noclick)return;S.open=S.open===b.dataset.r?null:b.dataset.r;S.arm=null;mapView()});
   bindSwipe("A vista","Encadenada");
