@@ -80,7 +80,7 @@ input,select{background:var(--card);border:1px solid var(--line);border-radius:8
 .lc{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden}
 .lc>header{display:flex;align-items:center;gap:10px;padding:10px 12px 6px}
 .num{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;font:700 17px var(--disp);border:2px solid var(--ink)}
-.rt{border-top:1px solid var(--line);position:relative}.rt.swp{overflow:clip}.rt>.hd[data-r]{touch-action:pan-y}.rt.swp>.hd{position:relative;z-index:1}.rt.swp>.hd:not(.tbl){background:var(--card)}.rt.swp::before{position:absolute;top:0;height:var(--swh,64px);display:flex;align-items:center;font-weight:700;font-size:.9rem;color:var(--mut);padding:0 16px;z-index:0}.rt.swpl::before{content:attr(data-sl);right:0}.rt.swpr::before{content:attr(data-sr);left:0}.rt.swpgo::before{color:#fff}.rt.swpgo.swpl{background:#d4a017}.rt.swpgo.swpr{background:#2fa65f}
+.rt{border-top:1px solid var(--line);position:relative}.rt.swp{overflow:clip}.rt>.hd[data-r]{touch-action:pan-y}.rt.swp>.hd{position:relative;z-index:1}.rt.swp>.hd:not(.tbl){background:var(--card)}.rt.swp::before{position:absolute;top:0;height:var(--swh,64px);display:flex;align-items:center;font-weight:700;font-size:.9rem;color:var(--mut);padding:0 16px;z-index:0}.rt.swpl::before{content:attr(data-sl);right:0}.rt.swpr::before{content:attr(data-sr);left:0}.rt.swpgo::before{color:#fff}.rt.swpgo.swpl{background:#d4a017}.rt.swpl::after{content:"✦ ✧ ✦";position:absolute;right:12px;top:6px;font-size:.8rem;letter-spacing:6px;color:#fff6c9;opacity:0;z-index:0;pointer-events:none}.rt.swpgo.swpl::after{animation:twk .7s ease-in-out infinite alternate}@keyframes twk{from{opacity:.25;transform:scale(.8) rotate(-8deg)}to{opacity:1;transform:scale(1.15) rotate(8deg)}}.stb{position:fixed;z-index:9999;pointer-events:none;color:#ffc53d;font-size:18px;text-shadow:0 0 6px rgba(255,197,61,.8);animation:stb .9s ease-out forwards}@keyframes stb{0%{opacity:1;transform:translate(0,0) scale(.6) rotate(0)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.3) rotate(160deg)}}@media (prefers-reduced-motion:reduce){.rt.swpgo.swpl::after,.stb{animation:none}}.rt.swpgo.swpr{background:#2fa65f}
 .rt>.hd{display:flex;gap:12px;align-items:center;width:100%;border:0;border-radius:0;background:none;padding:9px 12px;text-align:left}
 .sw{width:14px;height:30px;border-radius:4px;flex:none;border:1px solid var(--line)}
 .gr{font:700 24px/1 var(--disp);min-width:44px;text-align:center;margin-left:auto;border-left:3px solid currentColor;padding-left:9px;font-variant-numeric:tabular-nums}
@@ -2607,6 +2607,11 @@ function routeRow(r){
   </div>`:""}</div>`}
 /* Marca rápida deslizando la fila: a la izquierda = a vista (flash en boulder), a la derecha = encadenada. No pide estrellas. */
 const SWT=80;
+/* Lluvia de estrellitas al marcar a vista / flash */
+function starBurst(el){const b=el.getBoundingClientRect(),cx=b.right-60,cy=b.top+b.height/2;
+  for(let i=0;i<12;i++){const st=document.createElement("span");st.className="stb";st.textContent=i%3?"✦":"★";const a=Math.PI*2*i/12+Math.random()*.4,d=50+Math.random()*60;
+    st.style.left=cx+"px";st.style.top=cy+"px";st.style.setProperty("--dx",Math.cos(a)*d+"px");st.style.setProperty("--dy",Math.sin(a)*d+"px");st.style.fontSize=(12+Math.random()*12)+"px";
+    document.body.appendChild(st);setTimeout(()=>st.remove(),950)}}
 function quickMark(r,st){if(!r)return;if(!S.me)return needLogin();const a=myAsc(r.id);if(a&&a.style===st)return toast(`Ya la tenías marcada: ${st.toLowerCase()}`);
   return Promise.resolve(markAscent(r,st)).then(()=>{if(myAsc(r.id)?.style===st)toast(`${isBl(r.sec)?"Bloque":"Vía"} marcad${isBl(r.sec)?"o":"a"}: ${st.toLowerCase()}`)})}
 function bindSwipe(L,Rt){document.querySelectorAll(".rt>.hd[data-r]").forEach(h=>{const rt=h.parentElement;rt.setAttribute("data-noswipe","");rt.dataset.sl="← "+L;rt.dataset.sr=Rt+" →";
@@ -2617,7 +2622,7 @@ function bindSwipe(L,Rt){document.querySelectorAll(".rt>.hd[data-r]").forEach(h=
     dx=Math.max(-130,Math.min(130,ax));h.style.transform=`translateX(${dx}px)`;rt.classList.add("swp");rt.classList.toggle("swpl",dx<0);rt.classList.toggle("swpr",dx>0);rt.classList.toggle("swpgo",Math.abs(dx)>=SWT)},{passive:false});
   const end=()=>{if(lock!=="x")return;lock=null;h._noclick=true;setTimeout(()=>h._noclick=false,400);h.style.transition="transform .18s";h.style.transform="";
     setTimeout(()=>{h.style.transition="";rt.classList.remove("swp","swpl","swpr","swpgo")},190);
-    if(Math.abs(dx)>=SWT){navigator.vibrate?.(15);quickMark(S.routes.find(x=>x.id===h.dataset.r),dx<0?L:Rt)}};
+    if(Math.abs(dx)>=SWT){navigator.vibrate?.(15);if(dx<0)starBurst(rt);quickMark(S.routes.find(x=>x.id===h.dataset.r),dx<0?L:Rt)}};
   h.addEventListener("touchend",end);h.addEventListener("touchcancel",end)})}
 function bindRoutes(){
   document.querySelectorAll(".hd").forEach(b=>b.onclick=()=>{if(b._noclick)return;S.open=S.open===b.dataset.r?null:b.dataset.r;S.arm=null;mapView()});
