@@ -80,7 +80,7 @@ input,select{background:var(--card);border:1px solid var(--line);border-radius:8
 .lc{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden}
 .lc>header{display:flex;align-items:center;gap:10px;padding:10px 12px 6px}
 .num{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;font:700 17px var(--disp);border:2px solid var(--ink)}
-.rt{border-top:1px solid var(--line)}
+.rt{border-top:1px solid var(--line);position:relative}.rt.swp{overflow:clip}.rt>.hd[data-r]{touch-action:pan-y}.rt.swp>.hd{position:relative;z-index:1}.rt.swp>.hd:not(.tbl){background:var(--card)}.rt.swp::before{position:absolute;top:0;height:var(--swh,64px);display:flex;align-items:center;font-weight:700;font-size:.9rem;color:var(--mut);padding:0 16px;z-index:0}.rt.swpl::before{content:attr(data-sl);right:0}.rt.swpr::before{content:attr(data-sr);left:0}.rt.swpgo::before{color:#fff}.rt.swpgo.swpl{background:#2c73d8}.rt.swpgo.swpr{background:#2fa65f}
 .rt>.hd{display:flex;gap:12px;align-items:center;width:100%;border:0;border-radius:0;background:none;padding:9px 12px;text-align:left}
 .sw{width:14px;height:30px;border-radius:4px;flex:none;border:1px solid var(--line)}
 .gr{font:700 24px/1 var(--disp);min-width:44px;text-align:center;margin-left:auto;border-left:3px solid currentColor;padding-left:9px;font-variant-numeric:tabular-nums}
@@ -871,7 +871,7 @@ async function loadAll(){
   if(pf){const[{data},f]=pf;S.proj=new Set((data||[]).map(x=>x.route_id));S.fol=new Set((f.data||[]).map(x=>x.followee))}else{S.proj=new Set();S.fol=new Set()}S.asc=a.map(mapA);S.dv=(S.dv||0)+1;
 }
 /* Carga por partes: después de la carga inicial, solo viajan las filas que cambian (tiempo real o la respuesta de lo que guardas) */
-const mapR=x=>{if(x.sec==="kilter")KANG[x.id]=x.angle;return{id:x.id,sec:x.sec,line:x.line,zone:x.zone,grade:x.grade,color:x.grade,hold:x.hold||"",created:x.created||"",active:x.active,name:x.name||"",angle:x.angle??null,pos:x.pos??null,num:x.num||""}};
+const mapR=x=>{if(x.sec==="kilter")KANG[x.id]=x.angle;return{id:x.id,sec:x.sec,line:x.line,zone:x.zone,grade:x.grade,color:x.grade,hold:x.hold||"",created:x.created||"",active:x.active,name:x.name||"",angle:x.angle??null,pos:x.pos??null,num:x.num||"",o8a:x.o8a||""}};
 const okR=r=>r.sec==="boulder"?!!BCOL[r.grade]:r.sec==="kilter"?KGRADES.includes(r.grade):GRADES.includes(r.grade);
 const mapA=x=>({id:x.id,u:x.user_id,route:x.route_id,sec:x.sec,grade:x.grade,style:x.style,at:x.done_at});
 function setPeople(p){S.dv=(S.dv||0)+1;S.people=p.map(x=>({id:x.user_id,name:x.name,ok:!!x.approved}));S.users=S.people.filter(x=>x.ok)}
@@ -2487,27 +2487,31 @@ function bRow(b){
   return `<div class="rt ${dim?"dimr":""}"><button class="hd" data-r="${b.id}" aria-expanded="${open}"><span class="bsw" style="background:${bbg(b.color)}"></span>
   <span><b>${c[0]}</b>${isNew(b)?NEWBM:""}${S.proj.has(b.id)?PJS:""}${b.created?` <span class="sub">· creado el ${fdate(b.created)}</span>`:""}<br>${HOLDS[b.hold]?`<span class="hold"><i style="background:${HOLDS[b.hold][1]}"></i>Presas: ${HOLDS[b.hold][0].toLowerCase()}</span><br>`:`<span class="sub">${b.name?esc(b.name):"Presas: sin indicar"}</span><br>`}${a?`<span class="done">${a.style} · +${pts(a)} pts</span>`:`<span class="sub">Sin hacer este bimestre</span>`}</span>
   <span class="gr" style="color:var(--mut)">${c[2]}</span></button>
-  ${open?`<div class="bd"><div class="sub">¿Cómo lo has hecho? Un bloque ${c[0].toLowerCase()} vale ${c[2]} puntos.</div>
+  ${open?`<div class="bd"><div class="sub">¿Cómo lo has hecho? Un bloque ${c[0].toLowerCase()} vale ${c[2]} puntos.<br>Truco: sin abrirlo, desliza el bloque ← flash · encadenado →</div>
   <div class="styles">${BSTYLES.map(([st,m])=>`<button data-st="${st}" class="${a&&a.style===st?"on":""}">${st}<small>+${Math.round(c[2]*m)}</small></button>`).join("")}</div>
   ${betasHtml(b)}${kingHtml(b)}${whoHtml(b)}${fwHtml(b)}${projBtn(b)}${a?`<button class="dng" id="rm">${S.arm==="rm"?"Pulsa otra vez para quitarlo":"Quitar mi encadene"}</button>`:""}
   ${S.edit?`<div class="ed"><label>Color (dificultad)<select id="bc">${BKEYS.map(k=>`<option value="${k}" ${k===b.color?"selected":""}>${BCOL[k][0]}</option>`).join("")}</select></label>
-  <label>Color de presas<select id="bh">${HOLDS[b.hold]?"":`<option value="" selected disabled>Elige el color</option>`}${Object.entries(HOLDS).map(([k,v])=>`<option value="${k}" ${k===b.hold?"selected":""}>${v[0]}</option>`).join("")}</select></label>
+  <label>Color de presas<select id="bh"><option value="" ${HOLDS[b.hold]?"":"selected"}>Sin color (usa el nombre)</option>${Object.entries(HOLDS).map(([k,v])=>`<option value="${k}" ${k===b.hold?"selected":""}>${v[0]}</option>`).join("")}</select></label>
+  <label>Nombre (opcional)<input id="bn" maxlength="60" value="${esc(b.name||"")}" placeholder="p. ej. Volúmenes"></label>
   <label>Fecha de creación<input type="date" id="ec" value="${b.created||""}" max="${isoDay(new Date())}"></label>
   <span class="err full" id="eerr" role="alert" hidden></span>
   <button class="pri" id="esv">Guardar cambios</button><button class="dng" id="edl">${S.arm==="del"?"Pulsa otra vez: desmontar":"Desmontar bloque"}</button>
   <span class="sub full">Cuando se quite el bloque, usa “Desmontar bloque”: los encadenes que ya tenía siguen contando en el ranking.</span></div>`:""}
   </div>`:""}</div>`}
 function bindB(z){bindBetas(()=>boulderView());
-  document.querySelectorAll(".hd").forEach(b=>b.onclick=()=>{S.open=S.open===b.dataset.r?null:b.dataset.r;S.arm=null;boulderView()});
+  document.querySelectorAll(".hd").forEach(b=>b.onclick=()=>{if(b._noclick)return;S.open=S.open===b.dataset.r?null:b.dataset.r;S.arm=null;boulderView()});
+  bindSwipe("Flash","Encadenado");
   const b=S.routes.find(x=>x.id===S.open);if(!b)return;
   document.querySelectorAll("[data-st]").forEach(x=>x.onclick=()=>markAscent(b,x.dataset.st));
   if($("#pj"))$("#pj").onclick=()=>toggleProj(b);bindWho(b,boulderView);
   if($("#rm"))$("#rm").onclick=()=>{if(S.arm!=="rm"){S.arm="rm";return boulderView()}S.arm=null;unmark(b)};
   if(S.edit){
-    $("#esv").onclick=()=>{const color=$("#bc").value,created=$("#ec").value;
-      if(!HOLDS[$("#bh").value]){const e=$("#eerr");e.textContent="Elige el color de las presas: sin él no se puede guardar el bloque.";e.hidden=false;return}
+    $("#esv").onclick=()=>{const color=$("#bc").value,created=$("#ec").value,name=$("#bn").value.trim();
+      if(!HOLDS[$("#bh").value]&&!name){const e=$("#eerr");e.textContent="Elige el color de las presas o escribe un nombre: sin ninguno de los dos no se puede guardar el bloque.";e.hidden=false;return}
       if(S.routes.some(x=>x!==b&&x.active&&x.sec==="boulder"&&x.zone===b.zone&&x.color===color&&(x.hold||"")===($("#bh").value||"")&&(x.created||"")===created)){const e=$("#eerr");e.textContent=`Ya hay un bloque ${BCOL[color][0].toLowerCase()} con esas presas en ${z.name} y esa fecha de creación. Cambia algo.`;e.hidden=false;return}
-      updRoute(b.id,{grade:color,created:created||null,hold:$("#bh").value||null})};
+      const o={grade:color,created:created||null,hold:$("#bh").value||null,name:name||null};
+      if(!b.o8a&&(o.grade!==b.color||(o.hold||"")!==(b.hold||"")||(o.name||"")!==(b.name||"")))o.o8a=`${b.color}|${b.hold||""}|${b.name||""}`;
+      updRoute(b.id,o)};
     $("#edl").onclick=()=>{if(S.arm!=="del"){S.arm="del";return boulderView()}S.arm=null;S.open=null;updRoute(b.id,{active:false})}}
 }
 
@@ -2591,7 +2595,7 @@ function routeRow(r){
   return `<div class="rt ${dim?"dimr":""}"><button class="hd tbl" data-r="${r.id}" aria-expanded="${open}"><span class="tb-bar" style="background:${h[1]}"></span>
   <span class="tb-main"><span class="tb-top">${r.line} · ${h[0]}${isNew(r)?NEWB:""}${S.proj.has(r.id)?PJS:""}</span><span class="tb-gr">${r.grade}</span></span>
   <span class="tb-side"><span class="tb-date">${dd}</span>${routeOld(r)?`<span class="nopt">No puntúa</span>`:""}${rateTag(r)}${a?`<span class="sty ${STY[a.style]?.[0]||""}${S.jm===r.id?" pop":""}" title="${a.style}">${STY[a.style]?.[1]||""}<span><b>${a.style}</b>+${pts(a)} pts</span></span>`:""}</span></button>
-  ${open?`<div class="bd"><div class="sub">¿Cómo la has hecho? Puntos base del ${r.grade}: ${GP[r.grade]}</div>
+  ${open?`<div class="bd"><div class="sub">¿Cómo la has hecho? Puntos base del ${r.grade}: ${GP[r.grade]}<br>Truco: sin abrirla, desliza la vía ← a vista · encadenada →</div>
   <div class="styles">${STYLES.map(([st,m])=>`<button data-st="${st}" class="sbi ${a&&a.style===st?"on":""}">${STY[st]?.[1]||""}${st}<small>+${Math.round(GP[r.grade]*m)}</small></button>`).join("")}</div>
   ${rateLine(r)}${betasHtml(r)}${kingHtml(r)}${whoHtml(r)}${fwHtml(r)}${projBtn(r)}${a?`<button class="dng" id="rm">${S.arm==="rm"?"Pulsa otra vez para quitarla":"Quitar mi encadene"}</button>`:""}
   ${S.edit?`<div class="ed"><label>Grado<select id="eg">${GRADES.map(g=>`<option ${g===r.grade?"selected":""}>${g}</option>`).join("")}</select></label>
@@ -2601,8 +2605,23 @@ function routeRow(r){
   <button class="pri" id="esv">Guardar cambios</button><button class="dng" id="edl">${S.arm==="del"?"Pulsa otra vez: desmontar":"Desmontar vía"}</button>
   <span class="sub full">Corrige el grado o el color con “Guardar cambios”. Cuando se quite la vía de la pared, usa “Desmontar vía”: los encadenes que ya tenía siguen contando en el ranking.</span></div>`:""}
   </div>`:""}</div>`}
+/* Marca rápida deslizando la fila: a la izquierda = a vista (flash en boulder), a la derecha = encadenada. No pide estrellas. */
+const SWT=80;
+function quickMark(r,st){if(!r)return;if(!S.me)return needLogin();const a=myAsc(r.id);if(a&&a.style===st)return toast(`Ya la tenías marcada: ${st.toLowerCase()}`);
+  return Promise.resolve(markAscent(r,st)).then(()=>{if(myAsc(r.id)?.style===st)toast(`${isBl(r.sec)?"Bloque":"Vía"} marcad${isBl(r.sec)?"o":"a"}: ${st.toLowerCase()}`)})}
+function bindSwipe(L,Rt){document.querySelectorAll(".rt>.hd[data-r]").forEach(h=>{const rt=h.parentElement;rt.setAttribute("data-noswipe","");rt.dataset.sl="← "+L;rt.dataset.sr=Rt+" →";
+  let x0=0,y0=0,dx=0,lock=null;
+  h.addEventListener("touchstart",e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY;dx=0;lock=null;rt.style.setProperty("--swh",h.offsetHeight+12+"px")},{passive:true});
+  h.addEventListener("touchmove",e=>{const t=e.touches[0],ax=t.clientX-x0,ay=t.clientY-y0;
+    if(lock===null&&(Math.abs(ax)>10||Math.abs(ay)>10))lock=Math.abs(ax)>Math.abs(ay)*1.4?"x":"y";if(lock!=="x")return;e.preventDefault();
+    dx=Math.max(-130,Math.min(130,ax));h.style.transform=`translateX(${dx}px)`;rt.classList.add("swp");rt.classList.toggle("swpl",dx<0);rt.classList.toggle("swpr",dx>0);rt.classList.toggle("swpgo",Math.abs(dx)>=SWT)},{passive:false});
+  const end=()=>{if(lock!=="x")return;lock=null;h._noclick=true;setTimeout(()=>h._noclick=false,400);h.style.transition="transform .18s";h.style.transform="";
+    setTimeout(()=>{h.style.transition="";rt.classList.remove("swp","swpl","swpr","swpgo")},190);
+    if(Math.abs(dx)>=SWT){navigator.vibrate?.(15);quickMark(S.routes.find(x=>x.id===h.dataset.r),dx<0?L:Rt)}};
+  h.addEventListener("touchend",end);h.addEventListener("touchcancel",end)})}
 function bindRoutes(){
-  document.querySelectorAll(".hd").forEach(b=>b.onclick=()=>{S.open=S.open===b.dataset.r?null:b.dataset.r;S.arm=null;mapView()});
+  document.querySelectorAll(".hd").forEach(b=>b.onclick=()=>{if(b._noclick)return;S.open=S.open===b.dataset.r?null:b.dataset.r;S.arm=null;mapView()});
+  bindSwipe("A vista","Encadenada");
   document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{const num=+b.dataset.add;const used=new Set(routesOf(num).map(r=>r.hold));const hold=Object.keys(HOLDS).find(k=>!used.has(k))||"amarilla";
     S.arm=null;addRoute({sec:S.sec,line:num,grade:"6a",hold,created:isoDay(new Date())})});
   const r=S.routes.find(x=>x.id===S.open);if(!r)return;
@@ -2614,7 +2633,10 @@ function bindRoutes(){
     $("#esv").onclick=()=>{const hold=$("#eh").value,created=$("#ec").value;
       const twin=S.routes.find(x=>x!==r&&x.active&&x.sec===r.sec&&x.line===r.line&&x.hold===hold&&(x.created||"")===created);
       if(twin){const e=$("#eerr");e.textContent=`Ya hay una vía ${HOLDS[hold][0].toLowerCase()} en la línea ${r.line} con esa fecha de creación. Cambia el color o la fecha.`;e.hidden=false;return}
-      updRoute(r.id,{grade:$("#eg").value,hold,created:created||null})};
+      const o={grade:$("#eg").value,hold,created:created||null};
+      /* Primera corrección a mano: se guarda lo que ponía 8a.nu para que la sincronización de la noche no la deshaga */
+      if(!r.o8a&&(o.grade!==r.grade||o.hold!==r.hold||(o.created||"")!==(r.created||"")))o.o8a=`${r.hold}|${r.created||""}|${r.grade}`;
+      updRoute(r.id,o)};
     $("#edl").onclick=()=>{if(S.arm!=="del"){S.arm="del";return mapView()}S.arm=null;S.open=null;updRoute(r.id,{active:false})}}
 }
 
