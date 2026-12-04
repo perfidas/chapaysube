@@ -2487,7 +2487,7 @@ function bRow(b){
   return `<div class="rt ${dim?"dimr":""}"><button class="hd" data-r="${b.id}" aria-expanded="${open}"><span class="bsw" style="background:${bbg(b.color)}"></span>
   <span><b>${c[0]}</b>${isNew(b)?NEWBM:""}${S.proj.has(b.id)?PJS:""}${b.created?` <span class="sub">· creado el ${fdate(b.created)}</span>`:""}<br>${HOLDS[b.hold]?`<span class="hold"><i style="background:${HOLDS[b.hold][1]}"></i>Presas: ${HOLDS[b.hold][0].toLowerCase()}</span><br>`:`<span class="sub">${b.name?esc(b.name):"Presas: sin indicar"}</span><br>`}${a?`<span class="done">${a.style} · +${pts(a)} pts</span>`:`<span class="sub">Sin hacer este bimestre</span>`}</span>
   <span class="gr" style="color:var(--mut)">${c[2]}</span></button>
-  ${open?`<div class="bd"><div class="sub">¿Cómo lo has hecho? Un bloque ${c[0].toLowerCase()} vale ${c[2]} puntos.<br>Truco: sin abrirlo, desliza el bloque ← flash · encadenado →</div>
+  ${open?`<div class="bd"><div class="sub">¿Cómo lo has hecho? Un bloque ${c[0].toLowerCase()} vale ${c[2]} puntos.<br>Truco: sin abrirlo, desliza el bloque ← flash · encadenado →. Repite el mismo gesto para quitarlo.</div>
   <div class="styles">${BSTYLES.map(([st,m])=>`<button data-st="${st}" class="${a&&a.style===st?"on":""}">${st}<small>+${Math.round(c[2]*m)}</small></button>`).join("")}</div>
   ${betasHtml(b)}${kingHtml(b)}${whoHtml(b)}${fwHtml(b)}${projBtn(b)}${a?`<button class="dng" id="rm">${S.arm==="rm"?"Pulsa otra vez para quitarlo":"Quitar mi encadene"}</button>`:""}
   ${S.edit?`<div class="ed"><label>Color (dificultad)<select id="bc">${BKEYS.map(k=>`<option value="${k}" ${k===b.color?"selected":""}>${BCOL[k][0]}</option>`).join("")}</select></label>
@@ -2595,7 +2595,7 @@ function routeRow(r){
   return `<div class="rt ${dim?"dimr":""}"><button class="hd tbl" data-r="${r.id}" aria-expanded="${open}"><span class="tb-bar" style="background:${h[1]}"></span>
   <span class="tb-main"><span class="tb-top">${r.line} · ${h[0]}${isNew(r)?NEWB:""}${S.proj.has(r.id)?PJS:""}</span><span class="tb-gr">${r.grade}</span></span>
   <span class="tb-side"><span class="tb-date">${dd}</span>${routeOld(r)?`<span class="nopt">No puntúa</span>`:""}${rateTag(r)}${a?`<span class="sty ${STY[a.style]?.[0]||""}${S.jm===r.id?" pop":""}" title="${a.style}">${STY[a.style]?.[1]||""}<span><b>${a.style}</b>+${pts(a)} pts</span></span>`:""}</span></button>
-  ${open?`<div class="bd"><div class="sub">¿Cómo la has hecho? Puntos base del ${r.grade}: ${GP[r.grade]}<br>Truco: sin abrirla, desliza la vía ← a vista · encadenada →</div>
+  ${open?`<div class="bd"><div class="sub">¿Cómo la has hecho? Puntos base del ${r.grade}: ${GP[r.grade]}<br>Truco: sin abrirla, desliza la vía ← a vista · encadenada →. Repite el mismo gesto para quitarla.</div>
   <div class="styles">${STYLES.map(([st,m])=>`<button data-st="${st}" class="sbi ${a&&a.style===st?"on":""}">${STY[st]?.[1]||""}${st}<small>+${Math.round(GP[r.grade]*m)}</small></button>`).join("")}</div>
   ${rateLine(r)}${betasHtml(r)}${kingHtml(r)}${whoHtml(r)}${fwHtml(r)}${projBtn(r)}${a?`<button class="dng" id="rm">${S.arm==="rm"?"Pulsa otra vez para quitarla":"Quitar mi encadene"}</button>`:""}
   ${S.edit?`<div class="ed"><label>Grado<select id="eg">${GRADES.map(g=>`<option ${g===r.grade?"selected":""}>${g}</option>`).join("")}</select></label>
@@ -2612,7 +2612,7 @@ function starBurst(el){const b=el.getBoundingClientRect(),cx=b.right-60,cy=b.top
   for(let i=0;i<12;i++){const st=document.createElement("span");st.className="stb";st.textContent=i%3?"✦":"★";const a=Math.PI*2*i/12+Math.random()*.4,d=50+Math.random()*60;
     st.style.left=cx+"px";st.style.top=cy+"px";st.style.setProperty("--dx",Math.cos(a)*d+"px");st.style.setProperty("--dy",Math.sin(a)*d+"px");st.style.fontSize=(12+Math.random()*12)+"px";
     document.body.appendChild(st);setTimeout(()=>st.remove(),950)}}
-function quickMark(r,st){if(!r)return;if(!S.me)return needLogin();const a=myAsc(r.id);if(a&&a.style===st)return toast(`Ya la tenías marcada: ${st.toLowerCase()}`);
+function quickMark(r,st){if(!r)return;if(!S.me)return needLogin();const a=myAsc(r.id);if(a&&a.style===st)return Promise.resolve(unmark(r)).then(()=>{if(!myAsc(r.id))toast(`${isBl(r.sec)?"Bloque desmarcado":"Vía desmarcada"}`)});
   return Promise.resolve(markAscent(r,st)).then(()=>{if(myAsc(r.id)?.style===st)toast(`${isBl(r.sec)?"Bloque":"Vía"} marcad${isBl(r.sec)?"o":"a"}: ${st.toLowerCase()}`)})}
 function bindSwipe(L,Rt){document.querySelectorAll(".rt>.hd[data-r]").forEach(h=>{const rt=h.parentElement;rt.setAttribute("data-noswipe","");rt.dataset.sl="← "+L;rt.dataset.sr=Rt+" →";
   let x0=0,y0=0,dx=0,lock=null;
@@ -2622,7 +2622,7 @@ function bindSwipe(L,Rt){document.querySelectorAll(".rt>.hd[data-r]").forEach(h=
     dx=Math.max(-130,Math.min(130,ax));h.style.transform=`translateX(${dx}px)`;rt.classList.add("swp");rt.classList.toggle("swpl",dx<0);rt.classList.toggle("swpr",dx>0);rt.classList.toggle("swpgo",Math.abs(dx)>=SWT)},{passive:false});
   const end=()=>{if(lock!=="x")return;lock=null;h._noclick=true;setTimeout(()=>h._noclick=false,400);h.style.transition="transform .18s";h.style.transform="";
     setTimeout(()=>{h.style.transition="";rt.classList.remove("swp","swpl","swpr","swpgo")},190);
-    if(Math.abs(dx)>=SWT){navigator.vibrate?.(15);if(dx<0)starBurst(rt);quickMark(S.routes.find(x=>x.id===h.dataset.r),dx<0?L:Rt)}};
+    if(Math.abs(dx)>=SWT){navigator.vibrate?.(15);const r=S.routes.find(x=>x.id===h.dataset.r),st=dx<0?L:Rt;if(dx<0&&myAsc(r?.id)?.style!==st)starBurst(rt);quickMark(r,st)}};
   h.addEventListener("touchend",end);h.addEventListener("touchcancel",end)})}
 function bindRoutes(){
   document.querySelectorAll(".hd").forEach(b=>b.onclick=()=>{if(b._noclick)return;S.open=S.open===b.dataset.r?null:b.dataset.r;S.arm=null;mapView()});
