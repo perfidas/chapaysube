@@ -966,7 +966,13 @@ const SCORE_FROM=2027;let _rc=null,_rcn=-1;
 const rCreated=id=>{if(_rcn!==S.routes.length||!_rc){_rc=new Map(S.routes.map(r=>[r.id,r.created||""]));_rcn=S.routes.length}return _rc.get(id)||""};
 const oldSet=a=>{if(a.sec==="kilter")return false;const y=new Date(a.at).getFullYear();if(y<SCORE_FROM)return false;const c=rCreated(a.route);return !!c&&c<y+"-01-01"};
 const routeOld=r=>r&&r.sec!=="kilter"&&new Date().getFullYear()>=SCORE_FROM&&!!r.created&&r.created<new Date().getFullYear()+"-01-01";
-const pts=a=>oldSet(a)?0:a.sec==="kilter"?kpts(a.grade,KANG[a.route]||0,a.style):a.sec==="boulder"?Math.round((BCOL[a.grade]?.[2]||0)*(BSM[a.style]||1)):Math.round((GP[a.grade]||0)*(SM[a.style]||1));
+/* Cuerda a vista después de haberla hecho en autoseguro: ya conocías la vía, así que puntúa como encadenada.
+   «La misma vía» = misma línea, grado y color de presas. Solo cuenta si el encadene de autoseguro es anterior. */
+let _apK="",_apM=null;
+function autoFirst(){const k=S.asc.length+"|"+S.routes.length+"|"+(S.dv||0);if(_apK!==k||!_apM){_apK=k;_apM=new Map();const R=new Map(S.routes.map(r=>[r.id,r]));
+  S.asc.forEach(a=>{if(a.sec!=="autoseguro")return;const r=R.get(a.route);if(!r)return;const key=a.u+"|"+r.line+"|"+r.grade+"|"+r.hold,t=a.at||"";const o=_apM.get(key);if(o==null||t<o)_apM.set(key,t)});_apM.R=R}return _apM}
+const viaAuto=a=>{if(a.sec!=="cuerda"||a.style!=="A vista")return false;const M=autoFirst(),r=M.R.get(a.route);if(!r)return false;const t=M.get(a.u+"|"+r.line+"|"+r.grade+"|"+r.hold);return t!=null&&t<(a.at||"")};
+const pts=a=>oldSet(a)?0:viaAuto(a)?Math.round(GP[a.grade]||0):a.sec==="kilter"?kpts(a.grade,KANG[a.route]||0,a.style):a.sec==="boulder"?Math.round((BCOL[a.grade]?.[2]||0)*(BSM[a.style]||1)):Math.round((GP[a.grade]||0)*(SM[a.style]||1));
 function ranking(sec,mode){if(mode==="year")return annual(sec);if(mode==="week"){const w=weekOf();return rankRange(sec,w.from,w.to)}const{from,to}=period("bim");return rankRange(sec,from,to)}
 /* Anual: en cada bimestre los 10 primeros reciben 10, 9, 8… 1 puntos de liga */
 const LEAGUE=[10,9,8,7,6,5,4,3,2,1];
@@ -1343,6 +1349,7 @@ function rules(){
    <li>Cada vía cuenta una sola vez por bimestre. Si la vuelves a marcar, se queda lo último que marques.</li>
    <li>Si una vía se desmonta, los puntos que ya sumaste con ella se mantienen.</li>
    <li>Si haces a vista una vía de cuerda que también está en autoseguro, en autoseguro se te marca sola a vista.</li>
+   <li>Al revés no: si ya la habías hecho en autoseguro, en cuerda ya la conoces y puntúa como encadenada aunque la marques a vista.</li>
   </ul>
   <div class="mult">${STYLES.map(([s,m])=>`<div><b>×${String(m).replace(".",",")}</b><span>${s}</span></div>`).join("")}</div>
   <p class="sub">Ejemplo: un 6b a vista da ${GP["6b"]} × ${dec(av)} = ${ex} puntos.</p>
@@ -2601,7 +2608,8 @@ function routeRow(r){
   <span class="tb-main"><span class="tb-top">${r.line} · ${h[0]}${isNew(r)?NEWB:""}${S.proj.has(r.id)?PJS:""}</span><span class="tb-gr">${r.grade}</span></span>
   <span class="tb-side"><span class="tb-date">${dd}</span>${routeOld(r)?`<span class="nopt">No puntúa</span>`:""}${rateTag(r)}${a?`<span class="sty ${STY[a.style]?.[0]||""}${S.jm===r.id?" pop":""}" title="${a.style}">${STY[a.style]?.[1]||""}<span><b>${a.style}</b>+${pts(a)} pts</span></span>`:""}</span></button>
   ${open?`<div class="bd"><div class="sub">¿Cómo la has hecho? Puntos base del ${r.grade}: ${GP[r.grade]}<br>Truco: sin abrirla, desliza la vía ← a vista · encadenada →. Repite el mismo gesto para quitarla.</div>
-  <div class="styles">${STYLES.map(([st,m])=>`<button data-st="${st}" class="sbi ${a&&a.style===st?"on":""}">${STY[st]?.[1]||""}${st}<small>+${Math.round(GP[r.grade]*m)}</small></button>`).join("")}</div>
+  ${(()=>{const ap=r.sec==="cuerda"&&!!S.me&&(a?viaAuto({...a,style:"A vista"}):autoFirst().get(S.me+"|"+r.line+"|"+r.grade+"|"+r.hold)!=null);
+    return `<div class="styles">${STYLES.map(([st,m])=>`<button data-st="${st}" class="sbi ${a&&a.style===st?"on":""}">${STY[st]?.[1]||""}${st}<small>+${Math.round(GP[r.grade]*(ap?1:m))}</small></button>`).join("")}</div>${ap?`<div class="sub">Ya la hiciste en autoseguro: aquí a vista puntúa como encadenada.</div>`:""}`})()}
   ${rateLine(r)}${betasHtml(r)}${kingHtml(r)}${whoHtml(r)}${fwHtml(r)}${projBtn(r)}${a?`<button class="dng" id="rm">${S.arm==="rm"?"Pulsa otra vez para quitarla":"Quitar mi encadene"}</button>`:""}
   ${S.edit?`<div class="ed"><label>Grado<select id="eg">${GRADES.map(g=>`<option ${g===r.grade?"selected":""}>${g}</option>`).join("")}</select></label>
   <label class="full">Fecha de creación<input type="date" id="ec" value="${r.created||""}" max="${isoDay(new Date())}"></label>
