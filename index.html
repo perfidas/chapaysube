@@ -1070,7 +1070,13 @@ const L_BOU=[["first","Despegue","Tu primer bloque","hold","bronce"],["azul","Bl
  ["b20","Bicho de bloque","20 bloques en un bimestre","cal","plata"],["n100","Picapiedra","100 bloques en la temporada","c100","oro"],["open","Primera huella","Ser el primero en hacer un bloque","first","plata"],["pod","Al cajón","Acabar en el podio de un bimestre","podium","plata"],["win","Rey de la colchoneta","Ganar un bimestre","crown","oro"],["year","Señor de los bloques","Ganar el ranking anual","crown2","diamante"]];
 const L_MIX=[["week","Rey de la semana","Ganar una semana en cualquier sección","cal","oro"],["duel1","Duelista","Ganar un duelo","swords","plata"],["duel5","Gladiador","Ganar 5 duelos","swords","rubi"],["pair1","Dos por uno","La misma vía, primero en autoseguro y después en cuerda","ac","bronce"],["pair10","Ensayo general","10 vías hechas primero en autoseguro y después en cuerda","x10","plata"],["pair25","Sin red","25 vías hechas primero en autoseguro y después en cuerda","x25","oro"],["pair7a","Séptimo cielo al cuadrado","Un 7a, primero en autoseguro y después en cuerda","seven2","rubi"],
  ["day3","Tres en raya","Encadenar en tres secciones distintas el mismo día","three","bronce"],["bim3","Todoterreno","Puntuar en cuerda, autoseguro y boulder el mismo bimestre","tri","plata"],["bim4","Cuatro de cuatro","Puntuar en las cuatro secciones, Kilter incluida, el mismo bimestre","four","oro"],["bal","Equilibrista","10 encadenes en cuerda, autoseguro y boulder el mismo bimestre","scale","oro"],["kb","Del muro al tablero","Un bloque negro en boulder y un 7A en la Kilter el mismo bimestre","bk","esmeralda"],["edge","Doble filo","Un 7a en cuerda y un bloque negro el mismo bimestre","blades","esmeralda"],
- ["pod3","Tres medallas","Podio en cuerda, autoseguro y boulder el mismo bimestre","podium","rubi"],["win3","Triple corona","Ganar el mismo bimestre en cuerda, autoseguro y boulder","crown","platino"],["win4","Póquer de coronas","Ganar el mismo bimestre en las cuatro secciones","crown2","diamante"],["jaque","Jaque a la octava","Un 8a en cuerda y un bloque blanco y negro","bw","diamante"],["king","Rey absoluto","Ganar el ranking anual en cuerda, autoseguro y boulder","crown2","diamante"],["tour","Alumno aplicado","Cumplir todas las misiones del tutorial «Cómo funciona la app»","book","bronce"]];
+ ["pod3","Tres medallas","Podio en cuerda, autoseguro y boulder el mismo bimestre","podium","rubi"],["win3","Triple corona","Ganar el mismo bimestre en cuerda, autoseguro y boulder","crown","platino"],["win4","Póquer de coronas","Ganar el mismo bimestre en las cuatro secciones","crown2","diamante"],["jaque","Jaque a la octava","Un 8a en cuerda y un bloque blanco y negro","bw","diamante"],["king","Rey absoluto","Ganar el ranking anual en cuerda, autoseguro y boulder","crown2","diamante"],["tour","Alumno aplicado","Cumplir todas las misiones del tutorial «Cómo funciona la app»","book","bronce"],
+ ["rep1","Otra vez","Apuntar tu primera repetición (mantén pulsada una vía que ya tienes)","rope","bronce"],
+ ["repsame","Disco rayado","Repetir la misma vía o bloque 5 veces","prot","plata"],
+ ["repday","Tanteo de campeón","10 repeticiones en un mismo día","bolt","oro"],
+ ["rep50","Memoria muscular","50 repeticiones en la temporada","scale","esmeralda"],
+ ["maraton","Maratón","20 vías y bloques en un día, contando nuevas y repetidas","fire","rubi"],
+ ["rep200","Bucle infinito","200 repeticiones en la temporada","rainbow","platino"]];
 const L_KIL=[["first","Enchufado","Tu primer bloque en la Kilter","board","bronce"],["6A","Luz verde","Tu primer 6A en la Kilter","k6a","bronce"],["6B","Modo fosforito","Tu primer 6B en la Kilter","k6b","plata"],["6C","Chispazo","Tu primer 6C en la Kilter","k6c","oro"],["7A","Alto voltaje","Tu primer 7A en la Kilter","k7a","esmeralda"],["7B","Fundido a negro","Tu primer 7B en la Kilter","k7b","rubi"],["7C","Apagón general","Tu primer 7C en la Kilter","k7c","platino"],["8A","Tablero en llamas","Tu primer 8A en la Kilter","k8a","diamante"],
  ["a50","Cuesta arriba","Un bloque a 50° o más","a50","plata"],["a60","Mirando al techo","Un bloque a 60° o más","a60","oro"],["a70","Desplome total","Un bloque a 70°","a70","esmeralda"],["fl7a","Rayo","Un 7A al flash en la Kilter","bolt","rubi"],["ang3","Tres en uno","El mismo bloque a tres ángulos distintos","prot","oro"],
  ["w4","Pegado al tablero","Encadenar algo en la Kilter 4 semanas seguidas","fire","bronce"],["b20","Ratón de tablero","20 bloques de Kilter en un bimestre","cal","plata"],["n100","Cien bombillas","100 bloques de Kilter en la temporada","c100","oro"],["open","Pionero","Ser el primero de la liga en subir un bloque","first","plata"],
@@ -1089,7 +1095,7 @@ function streak(list,need){/* semanas ISO seguidas con algún encadene; devuelve
 let LCACHE={k:"",v:null};
 /* Para todos los escaladores a la vez: {uid:{id:{ok,at,v,m}}} de la temporada y */
 function computeLogros(y){
-  const key=y+"|"+S.dv+"|"+(S.tourCh?.size||0)+"|"+S.duels.length+"|"+S.duels.filter(d=>d.st==="aceptado").length+"|"+S.users.length+"|"+Math.floor(Date.now()/36e5);
+  const key=y+"|"+S.dv+"|"+(S.tourCh?.size||0)+"|"+(S.reps?.length||0)+"|"+S.duels.length+"|"+S.duels.filter(d=>d.st==="aceptado").length+"|"+S.users.length+"|"+Math.floor(Date.now()/36e5);
   const WW=weeksWon(y);
   if(LCACHE.k===key)return LCACHE.v;
   const now=new Date(),from=new Date(y,0,1),to=new Date(y+1,0,1),users=S.users.map(u=>u.id),R=Object.fromEntries(S.routes.map(r=>[r.id,r]));
@@ -1131,6 +1137,14 @@ function computeLogros(y){
     const C=bySec("cuerda"),A=bySec("autoseguro"),B=bySec("boulder");
     const twin=(a,c)=>{const ra=R[a.route],rc=R[c.route];return ra.line===rc.line&&ra.grade===rc.grade&&ra.hold===rc.hold};
     const pairs=[];C.forEach(c=>{const a=A.find(a=>twin(a,c)&&a.at<c.at);if(a&&!pairs.some(p=>p.c.route===c.route))pairs.push({a,c})});
+    /* Repeticiones: solo se conocen las tuyas (son privadas), así que estos logros solo se calculan para ti */
+    {const RP=u===S.me?(S.reps||[]).filter(x=>String(x.at||"").slice(0,4)===String(y)).sort((a,b)=>a.at<b.at?-1:1):[];
+     set(u,"mix:rep1",RP.length>0,RP[0]?.at,Math.min(RP.length,1),1);
+     const per={};let same=null;RP.forEach(x=>{per[x.route]=(per[x.route]||0)+1;if(per[x.route]===5&&!same)same=x.at});set(u,"mix:repsame",!!same,same,Math.max(0,...Object.values(per),0),5);
+     const pd={};let d10=null;RP.forEach(x=>{const d=dayOf(x.at);pd[d]=(pd[d]||0)+1;if(pd[d]===10&&!d10)d10=x.at});set(u,"mix:repday",!!d10,d10,Math.max(0,...Object.values(pd),0),10);
+     set(u,"mix:rep50",RP.length>=50,RP[49]?.at,RP.length,50);set(u,"mix:rep200",RP.length>=200,RP[199]?.at,RP.length,200);
+     const ev=u===S.me?[...RP.map(x=>x.at),...S.asc.filter(a=>a.u===u&&String(a.at||"").slice(0,4)===String(y)).map(a=>a.at)].sort():[];const td={};let m20=null;ev.forEach(t=>{const d=dayOf(t);td[d]=(td[d]||0)+1;if(td[d]===20&&!m20)m20=t});
+     set(u,"mix:maraton",!!m20,m20,Math.max(0,...Object.values(td),0),20)}
     {const tn=u===S.me?MISSIONS.filter(mDone).length:0;set(u,"mix:tour",tn>=MISSIONS.length,S.tourAt||new Date().toISOString(),tn,MISSIONS.length)}
     set(u,"mix:pair1",pairs[0],pairs[0]?.c.at,pairs.length,1);set(u,"mix:pair10",pairs.length>=10,pairs[9]?.c.at,pairs.length,10);set(u,"mix:pair25",pairs.length>=25,pairs[24]?.c.at,pairs.length,25);
     const p7=pairs.find(p=>GRADES.indexOf(R[p.c.route].grade)>=GRADES.indexOf("7a"));set(u,"mix:pair7a",p7,p7?.c.at,p7?1:0,1);
@@ -2633,7 +2647,7 @@ const repTag=r=>{const n=repsOf(r.id).length;return n?`<span class="reptag" titl
 async function addRep(r){if(!r)return;if(!S.me)return needLogin();if(!myAsc(r.id))return toast("Primero márcala: desliza ← a vista o encadenada →");
   navigator.vibrate?.([8,40,8]);const{data,error}=await sb.from("liga_repeats").insert({route_id:r.id}).select("id,route_id,done_at");
   if(error)return toast("No se ha podido apuntar la repetición");const x=data[0];(S.reps=S.reps||[]).push({id:x.id,route:x.route_id,at:x.done_at});
-  const t=repsToday(r.id).length;rerenderZone();toast(`↻ Repetición apuntada · hoy llevas ${t} en esta ${isBl(r.sec)?"bloque":"vía"}`.replace("esta bloque","este bloque"))}
+  const t=repsToday(r.id).length;rerenderZone();setTimeout(()=>{try{checkUnlocks()}catch(e){}},700);toast(`↻ Repetición apuntada · hoy llevas ${t} en esta ${isBl(r.sec)?"bloque":"vía"}`.replace("esta bloque","este bloque"))}
 async function delRep(r){const L=repsOf(r.id);if(!L.length)return;const last=L[L.length-1];const{error}=await sb.from("liga_repeats").delete().eq("id",last.id);if(error)return toast("No se ha podido quitar");
   S.reps=S.reps.filter(x=>x.id!==last.id);rerenderZone();toast("Repetición quitada")}
 const rerenderZone=()=>{const y=scrollY;if(S.view==="sec"){isBl(S.sec)?boulderView():mapView()}else render();scrollTo(0,y)};
